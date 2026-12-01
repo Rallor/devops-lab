@@ -27,5 +27,13 @@ jobs:
       - name: Build Docker image
         run: docker build -t devops-lab:latest .
 
+      - name: Run Docker container
+        run: docker run -d -p 8080:80 --name devops-lab devops-lab:latest
+
+      - name: Test application
+        run: |
+          sleep 3
+          curl --fail http://localhost:8080
+
       - name: Show success message
         run: echo "All checks passed!"
