@@ -9,6 +9,10 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+  packages: write
+
 jobs:
   test:
     name: Run basic checks
@@ -34,6 +38,24 @@ jobs:
         run: |
           sleep 3
           curl --fail http://localhost:8080
+
+      - name: Log in to GHCR
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Push Docker image
+        if: github.event_name == 'push'
+        run: |
+          IMAGE_NAME="ghcr.io/${GITHUB_REPOSITORY,,}"
+
+          docker tag devops-lab:latest "$IMAGE_NAME:latest"
+          docker tag devops-lab:latest "$IMAGE_NAME:${GITHUB_SHA}"
+
+          docker push "$IMAGE_NAME:latest"
+          docker push "$IMAGE_NAME:${GITHUB_SHA}"
 
       - name: Show success message
         run: echo "All checks passed!"
